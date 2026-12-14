@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌍 עולם החיות של נועם - משחק מדעים</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; direction: rtl; overflow: hidden; background: #8fd3f4; user-select: none; }
+.top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+  background: rgba(255,255,255,.88); box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.top h1 { font-size: 1.2em; color: #2d3748; white-space: nowrap; }
+.prog { flex: 1; height: 16px; background: #e2e8f0; border-radius: 10px; overflow: hidden; max-width: 420px; }
+.prog div { height: 100%; width: 0; background: linear-gradient(90deg,#48bb78,#38b2ac); transition: width .5s; }
+.progtxt { font-size: .95em; color: #2d3748; white-space: nowrap; }
+.coin-counter { background: linear-gradient(135deg,#f6d365,#fda085); padding: 8px 18px; border-radius: 30px; font-size: 1.25em;
+  font-weight: bold; color: #fff; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.pbtn { display: none; border: none; background: #2f855a; color: #fff; border-radius: 10px; padding: 7px 12px; font-size: .95em; cursor: pointer; }
+body.show-ans .pbtn { display: inline-block; }
+.world { position: relative; width: 100vw; height: 100vh; min-height: 560px;
+  background: linear-gradient(#8fd3f4 0%, #c9ecff 44%, #86d16f 44%, #5fae55 100%); }
+.sea { position: absolute; left: 0; bottom: 0; width: 33%; height: 40%; background: linear-gradient(#4aa3df,#1e6fa8); border-top-right-radius: 70% 45%; }
+.sea::after { content: '〰️ 〰️ 〰️'; position: absolute; top: 18%; left: 10%; font-size: 26px; opacity: .6; }
+.pond { position: absolute; left: 45%; bottom: 7%; width: 19%; height: 13%; background: radial-gradient(#7cd0f5,#3a8fc8); border-radius: 50%; }
+.deco { position: absolute; transform: translate(-50%,-50%); pointer-events: none; line-height: 1; }
+.cloud { position: absolute; font-size: 64px; opacity: .95; animation: drift 60s linear infinite; pointer-events: none; }
+@keyframes drift { from { transform: translateX(30vw); } to { transform: translateX(-110vw); } }
+.spot { position: absolute; transform: translate(-50%,-50%); text-align: center; cursor: pointer; animation: bob 3s ease-in-out infinite; }
+.spot .a { font-size: clamp(42px, 6.5vw, 70px); display: block; line-height: 1.1; filter: drop-shadow(0 5px 4px rgba(0,0,0,.3)); transition: transform .2s; }
+.spot:hover .a, .spot:active .a { transform: scale(1.2) rotate(-6deg); }
+.spot .n { display: inline-block; background: rgba(255,255,255,.93); border-radius: 12px; padding: 2px 10px; font-weight: bold; font-size: .95em; color: #2d3748; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.spot .b { position: absolute; top: -8px; left: -10px; background: #e53e3e; color: #fff; border-radius: 50%; min-width: 30px; height: 30px; line-height: 30px;
+  font-weight: bold; font-size: .95em; box-shadow: 0 2px 5px rgba(0,0,0,.3); }
+.spot.done { animation: none; }
+.spot.done .b { background: #38a169; }
+.spot.done .a { filter: drop-shadow(0 0 10px gold); }
+@keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: -10px; } }
+.hint { position: absolute; bottom: 14px; right: 50%; transform: translateX(50%); background: rgba(255,255,255,.9); padding: 8px 18px; border-radius: 16px;
+  font-weight: bold; color: #2d3748; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; display: none; align-items: center; justify-content: center; padding: 12px; }
+.modal-bg.on { display: flex; }
+.modal { background: #fff; border-radius: 22px; max-width: 660px; width: 100%; max-height: 92vh; overflow: auto; padding: 20px 22px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mhead .big { font-size: 46px; }
+.mhead h2 { font-size: 1.2em; color: #4c51bf; flex: 1; }
+.x { border: none; background: #edf2f7; border-radius: 50%; width: 36px; height: 36px; font-size: 1.2em; cursor: pointer; }
+.qtext { font-size: 1.2em; line-height: 1.6; font-weight: 600; color: #2d3748; margin: 6px 0; }
+.speak { border: 2px solid #4c51bf; background: #ebf4ff; border-radius: 50%; padding: 2px 8px; cursor: pointer; font-size: 1em; margin-right: 6px; }
+.choices { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.ch { text-align: right; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 12px; background: #f7fafc; cursor: pointer; font-size: 1.05em; font-family: inherit; color: #2d3748; }
+.ch:hover { border-color: #4c51bf; background: #ebf4ff; }
+.ch.right { border-color: #38a169; background: #c6f6d5; font-weight: bold; }
+.ch.wrong { border-color: #e53e3e; background: #fed7d7; text-decoration: line-through; }
+.ch:disabled { cursor: default; }
+body.show-ans .ch.is-correct { outline: 3px dashed #2f855a; outline-offset: 2px; }
+body.show-ans .ch.is-correct::after { content: ' ✅'; }
+.fb { margin-top: 12px; font-size: 1.15em; font-weight: bold; min-height: 1.6em; }
+.next { display: none; margin: 12px auto 0; padding: 11px 36px; font-size: 1.15em; border: none; border-radius: 14px; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg,#48bb78,#38a169); }
+.figure { text-align: center; margin: 10px 0; direction: ltr; }
+.figure svg { max-width: 100%; height: auto; }
+.fig-emoji { font-size: 60px; }
+.fig-cap { font-size: .9em; color: #718096; direction: rtl; }
+.cyc { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; direction: rtl; }
+.cyc .st { text-align: center; background: #f0fff4; border: 2px solid #9ae6b4; border-radius: 12px; padding: 8px 10px; min-width: 74px; }
+.cyc .st .em { font-size: 34px; line-height: 42px; height: 42px; }
+.cyc .st .lb { font-size: .8em; color: #2d3748; }
+.cyc .ar { font-size: 1.5em; color: #4c51bf; }
+.cyc .st.q { background: #fffaf0; border-color: #f6ad55; }
+.fly-coin { position: fixed; font-size: 32px; z-index: 300; pointer-events: none; animation: flyCoin 1s forwards; }
+@keyframes flyCoin { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.4) translate(-260px,-320px); } }
+.end h2 { font-size: 1.8em; color: #4c51bf; text-align: center; }
+.end p { text-align: center; font-size: 1.15em; margin: 8px 0; }
+.end table, .rep table { margin: 10px auto; border-collapse: collapse; font-size: .95em; }
+.end td, .rep td, .rep th { border: 1px solid #e2e8f0; padding: 5px 10px; }
+.rep th { background: #ebf4ff; }
+.rep .ok { color: #2f855a; font-weight: bold; } .rep .no { color: #c53030; font-weight: bold; }
+.btn { display: block; margin: 14px auto 0; padding: 11px 34px; font-size: 1.1em; border: none; border-radius: 14px; color: #fff; cursor: pointer; background: linear-gradient(135deg,#667eea,#764ba2); }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🌍 עולם החיות של נועם</h1>
+  <div class="prog"><div id="progBar"></div></div>
+  <span class="progtxt" id="progTxt"></span>
+  <button class="pbtn" onclick="showReport()">📊 דוח להורים</button>
+  <div class="coin-counter" id="coinBox">🪙 <span id="coinCount">0</span></div>
+</div>
+<div class="world" id="world">
+  <div class="sea"></div><div class="pond"></div>
+  <div class="cloud" style="top:9%;left:20%">☁️</div><div class="cloud" style="top:16%;left:70%;animation-duration:85s">☁️</div>
+  <div class="deco" style="left:94%;top:13%;font-size:70px">🌞</div>
+  <div class="deco" style="left:84%;top:40%;font-size:150px">🌳</div>
+  <div class="deco" style="left:24%;top:39%;font-size:140px">🌳</div>
+  <div class="deco" style="left:72%;top:72%;font-size:44px">🌻</div>
+  <div class="deco" style="left:79%;top:70%;font-size:40px">🌼</div>
+  <div class="deco" style="left:39%;top:74%;font-size:46px">🌿</div>
+  <div class="deco" style="left:93%;top:91%;font-size:42px">🌾</div>
+  <div class="deco" style="left:8%;top:93%;font-size:36px">🐚</div>
+  <div class="deco" style="left:57%;top:89%;font-size:34px">🍃</div>
+  <div id="spots"></div>
+  <div class="hint" id="hint">👆 לחץ על חיה כדי לענות על שאלה ולאסוף מטבעות!</div>
+</div>
+<div class="modal-bg" id="mbg"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ---------- מטבעות + הקראה ---------- */
+let coins = parseInt(localStorage.getItem('noam_science_coins') || '0');
+const coinEl = document.getElementById('coinCount');
+coinEl.textContent = coins;
+function addCoins(n, x, y) {
+    coins += n; localStorage.setItem('noam_science_coins', coins); coinEl.textContent = coins;
+    for (let i = 0; i < n * 2; i++) setTimeout(() => {
+        const c = document.createElement('div'); c.className = 'fly-coin'; c.textContent = '🪙';
+        c.style.left = (x + Math.random() * 60 - 30) + 'px'; c.style.top = (y + Math.random() * 40 - 20) + 'px';
+        document.body.appendChild(c); setTimeout(() => c.remove(), 1000);
+    }, i * 90);
+}
+function googleTTS(text) {
+    const chunks = text.match(/[^,.!?]+[,.!?]?/g) || [text]; let i = 0;
+    (function next() {
+        if (i >= chunks.length) return;
+        const part = chunks[i++].trim(); if (!part) { next(); return; }
+        const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=he&q=' + encodeURIComponent(part));
+        a.onended = next; a.onerror = next; a.play().catch(next);
+    })();
+}
+function speak(text) {
+    if ('speechSynthesis' in window) {
+        const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('he'));
+        if (v) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang='he-IL'; u.rate=.85; u.voice=v; speechSynthesis.speak(u); return; }
+    }
+    googleTTS(text);
+}
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+
+/* ---------- מצב הורים: לחיצה כפולה על המטבע + קוד ---------- */
+let lastCoinClick = 0;
+document.getElementById('coinBox').addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastCoinClick < 450) { lastCoinClick = 0; toggleParent(); } else lastCoinClick = now;
+});
+function toggleParent() {
+    if (document.body.classList.contains('show-ans')) { document.body.classList.remove('show-ans'); return; }
+    const p = prompt('קוד הורים:');
+    if (p === null) return;
+    if (btoa(p.trim()) === 'MTM1Nw==') document.body.classList.add('show-ans'); else alert('קוד שגוי');
+}
+
+/* ---------- איורים (SVG / אימוג'י) ---------- */
+function fig(emoji, cap) { return `<div class="figure"><div class="fig-emoji">${emoji}</div><div class="fig-cap">${cap||''}</div></div>`; }
+function cycle(items) {
+    return '<div class="figure"><div class="cyc">' + items.map((s,i) =>
+        (i ? '<span class="ar">⬅</span>' : '') +
+        `<div class="st ${s.l==='?'?'q':''}"><div class="em">${s.l==='?' ? '❓' : s.e}</div><div class="lb">${s.l==='?' ? 'מה זה?' : s.l}</div></div>`
+    ).join('') + '</div></div>';
+}
+const pupa = '<svg width="34" height="44" viewBox="0 0 34 44"><ellipse cx="17" cy="22" rx="11" ry="19" fill="#d6b88a" stroke="#8a6d3b" stroke-width="2"/><path d="M8 14h18M7 22h20M8 30h18" stroke="#8a6d3b" stroke-width="1.5"/></svg>';
+const tad = (legs) => `<svg width="46" height="44" viewBox="0 0 46 44"><ellipse cx="14" cy="22" rx="10" ry="8" fill="#2f4f4f"/><path d="M24 22 Q38 12 44 22 Q38 32 24 22Z" fill="#3c6e71"/>${legs?'<path d="M8 28l-4 8M16 29l-1 9M26 24l6 8" stroke="#2f4f4f" stroke-width="2.5"/>':''}</svg>`;
+
+function svgInsect() {
+    return `<div class="figure"><svg width="340" height="190" viewBox="0 0 340 190" style="background:#f0fff4;border-radius:14px">
+    <g stroke="#2d3748" stroke-width="3" fill="none"><path d="M135 95 L110 140 M150 100 L145 150 M168 98 L185 148 M135 90 L110 45 M150 85 L145 38 M168 88 L190 40"/><path d="M62 78 Q40 40 20 35 M70 76 Q70 40 60 25"/></g>
+    <ellipse cx="75" cy="95" rx="24" ry="22" fill="#2d3748"/><circle cx="68" cy="88" r="5" fill="#fff"/><circle cx="82" cy="88" r="5" fill="#fff"/>
+    <ellipse cx="150" cy="95" rx="36" ry="26" fill="#805ad5"/><ellipse cx="260" cy="95" rx="70" ry="34" fill="#ed8936"/>
+    <path d="M215 70 Q215 95 215 120 M245 62 L245 128 M275 62 L275 128 M303 72 L303 118" stroke="#c05621" stroke-width="2"/>
+    <g font-family="Arial" font-size="18" font-weight="bold" text-anchor="middle"><circle cx="75" cy="165" r="14" fill="#4c51bf"/><text x="75" y="171" fill="#fff">1</text><circle cx="150" cy="165" r="14" fill="#4c51bf"/><text x="150" y="171" fill="#fff">2</text><circle cx="260" cy="165" r="14" fill="#4c51bf"/><text x="260" y="171" fill="#fff">3</text></g></svg></div>`;
+}
+function svgXray() {
+    let liz = '', i;
+    for (i = 0; i < 14; i++) liz += `<rect x="${88+i*10}" y="${74+(i>8?(i-8)*2:0)}" width="7" height="8" fill="#eee"/><path d="M${91+i*10} 74 l-3 -13 M${91+i*10} 82 l-3 13" stroke="#ccc" stroke-width="1.5"/>`;
+    return `<div class="figure"><svg width="480" height="190" viewBox="0 0 480 190">
+    <rect width="230" height="170" rx="10" fill="#111"/><rect x="250" width="230" height="170" rx="10" fill="#111"/>
+    <g transform="translate(0,0)"><ellipse cx="62" cy="78" rx="24" ry="12" fill="none" stroke="#ddd" stroke-width="2.5"/>${liz}</g>
+    <g stroke="#ddd" stroke-width="3" fill="none"><path d="M100 90l-14 32M140 92l-8 30M170 90l14 32M100 70l-14-30M170 70l14-30"/></g>
+    <g transform="translate(250,0)" fill="none" stroke="#ddd" stroke-width="2"><ellipse cx="115" cy="85" rx="60" ry="38"/><path d="M115 47v76M85 55q-6 30 0 60M145 55q6 30 0 60"/><path d="M70 70l-35-18M65 90l-38 6M70 108l-32 26M160 70l35-18M165 90l38 6M160 108l32 26M70 55l-20-25M160 55l20-25"/></g>
+    <g font-family="Arial" font-size="17" font-weight="bold" fill="#2d3748" text-anchor="middle"><text x="115" y="188">לטאה</text><text x="365" y="188">חיפושית</text></g></svg><div class="fig-cap">צילומי רנטגן (קרני X)</div></div>`;
+}
+function bar(title, data, unit) {
+    const w = 460, h = 240, max = Math.max(...data.map(d=>d[1])) + 2, bw = Math.floor((w-60)/data.length) - 12;
+    const cols = ['#4c51bf','#38b2ac','#ed8936','#e53e3e','#805ad5','#48bb78'];
+    let s = `<div class="figure"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="background:#fff;border:2px solid #e2e8f0;border-radius:12px" font-family="Arial">
+    <text x="${w/2}" y="20" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d3748">${title}</text>`;
+    for (let v = 0; v <= max; v += 2) { const y = h-40-(v/max)*(h-80); s += `<line x1="40" y1="${y}" x2="${w-10}" y2="${y}" stroke="#edf2f7"/><text x="34" y="${y+4}" text-anchor="end" font-size="11" fill="#718096">${v}</text>`; }
+    data.forEach((d,i) => { const x = 50 + i*(bw+12), bh = (d[1]/max)*(h-80), y = h-40-bh;
+        s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${cols[i%6]}" rx="4"/><text x="${x+bw/2}" y="${h-22}" text-anchor="middle" font-size="12" fill="#2d3748">${d[0]}</text>`; });
+    return s + `</svg><div class="fig-cap">${unit||''}</div></div>`;
+}
+
+/* ---------- בנק שאלות: התשובה הנכונה תמיד ראשונה (מתערבבת בעת הטעינה) ---------- */
+const TOPICS = {
+  1:'🐞 החרקים', 2:'🦴 בעלי חוליות וחסרי חוליות', 3:'🐦 העופות', 4:'🐍 הזוחלים', 5:'🐸 דו-החיים',
+  6:'🐟 הדגים', 7:'🐌 הרכיכות', 8:'🐑 היונקים', 9:'🧠 גרפים, מיון והיסק'
+};
+const QS = [];
+function Q(t, q, o, img) { QS.push({t, q, o, img: img || ''}); }
+
+const butterflyQ = cycle([{e:'🥚',l:'ביצה'},{e:'🐛',l:'זחל'},{e:pupa,l:'גולם'},{e:'',l:'?'}]);
+const butterflyFull = cycle([{e:'🥚',l:'ביצה'},{e:'🐛',l:'זחל'},{e:pupa,l:'גולם'},{e:'🦋',l:'פרפר בוגר'}]);
+const pets = bar('סקר: חיית המחמד האהובה בכיתה', [['כלב',12],['חתול',8],['דג',7],['ארנבון',5],['תוכי',3]], 'מספר ילדים');
+const legs = bar('מספר הרגליים של בעלי חיים', [['נמלה',6],['עכביש',8],['ציפור',2],['חתול',4],['נחש',0],['דבורה',6]], 'מספר רגליים');
+
+
+/* 1 חרקים */
+Q(1,'כמה רגליים יש לחרק בוגר?',['6','4','8','10']);
+Q(1,'בציור מוצג גוף של חרק. כמה חלקי גוף יש לו?',['3 – ראש, חזה ובטן','2 – ראש וגוף','4 – ראש, חזה, בטן וזנב','5 חלקים'], svgInsect());
+Q(1,'מהו הסדר הנכון של גלגול מלא בחרקים?',['ביצה ← זחל ← גולם ← חרק בוגר','ביצה ← גולם ← זחל ← בוגר','זחל ← ביצה ← בוגר ← גולם','גולם ← ביצה ← זחל ← בוגר']);
+Q(1,'איזה חרק מביא לאדם תועלת – דבש והאבקת פרחים?',['דבורת הדבש','יתוש','חגב','תיקן']);
+Q(1,'איזה חרק גורם נזק גדול לחקלאים כי הוא אוכל יבולים?',['חגב','דבורת הדבש','טוואי המשי','תנשמת']);
+
+/* 2 חוליות */
+Q(2,'לפי מה מחלקים את כל בעלי החיים לשתי קבוצות גדולות?',['לפי קיום או העדר עצמות (עמוד שדרה) בתוך הגוף','לפי צבע העור','לפי גודל הגוף','לפי המקום שבו הם גרים']);
+Q(2,'מצילומי הרנטגן – איזה בעל חיים שייך לבעלי החוליות?',['הלטאה','החיפושית','שניהם','אף אחד מהם'], svgXray());
+Q(2,'איזה בעל חיים הוא חסר חוליות?',['חיפושית','לטאה','דג','קוף']);
+
+/* 3 עופות */
+Q(3,'במה מכוסה גופם של העופות?',['נוצות','קשקשים','פרווה','עור לח'], fig('🐓','תרנגול'));
+Q(3,'מה מאפשר לעופות לעוף?',['כנפיים','סנפירים','מחושים','קונכייה']);
+Q(3,'למה מגדל האדם עופות מבוייתים כמו תרנגולות?',['לקבל מזון: בשר וביצים','כדי לקבל חלב','כדי לקבל צמר','כדי לקבל דבש']);
+Q(3,'איזה נזק גורמים השקנאים לחקלאים?',['אוכלים דגים בברכות הדגים','אוכלים עכברים','מאביקים פרחים','מטילים ביצים בשדות']);
+
+/* 4 זוחלים */
+Q(4,'במה מכוסה גופם של הזוחלים?',['קשקשים יבשים','נוצות','פרווה','עור לח וחלקלק'], fig('🦎','לטאה'));
+Q(4,'מהי התנשלות?',['החלפת העור החיצוני הישן בעור חדש וגדול יותר','איבוד שיער בחורף','הטלת ביצים','לידת גורים']);
+Q(4,'איך נושמים הזוחלים?',['בריאות – חמצן מהאוויר','בזימים','בעור לח בלבד','בכנפיים']);
+Q(4,'איזו תועלת מביאים נחשים לחקלאים?',['אוכלים עכברים שמכרסמים את הגידולים','מייצרים דבש','נותנים חלב','מאביקים פרחים'], fig('🐍','נחש'));
+
+/* 5 דו-חיים */
+Q(5,'מדוע נקראים "דו-חיים"?',['כי חייהם מתנהלים בשתי סביבות: במים וביבשה','כי יש להם שתי רגליים','כי יש להם שני ראשים','כי הם חיים שנתיים']);
+Q(5,'כיצד נע הראשן במים?',['בעזרת זנב','בעזרת כנפיים','בעזרת רגליים ארוכות','בעזרת מחושים']);
+Q(5,'באיזה סדר מתפתחת הצפרדע?',['ביצים ← ראשן ← ראשן עם רגליים ← צפרדע בוגרת','צפרדע ← ביצים ← ראשן','ראשן ← צפרדע ← ביצים','ביצים ← צפרדע ← ראשן']);
+Q(5,'איך נראה עורו של דו-חיים בוגר?',['עירום ולח, ללא קשקשים','מכוסה קשקשים יבשים','מכוסה נוצות','מכוסה שיער']);
+
+/* 6 דגים */
+Q(6,'באיזה איבר נושמים הדגים?',['זימים','ריאות','חוטם','כנפיים']);
+Q(6,'מה עוזר לדג לנוע במים?',['סנפירים','רגליים','כנפיים','מחושים']);
+Q(6,'מדוע מגדל האדם דגים בברכות דגים?',['כי יש מעט אגמים ונחלים ובברכות אפשר לגדל דגים למזון','כי דגים אוהבים ברכות','כי אי אפשר לדוג בים','כדי לקבל חלב']);
+Q(6,'איזה דג חי במים מתוקים?',['אמנון','טונה','כריש','סרדין']);
+
+/* 7 רכיכות */
+Q(7,'איך נראה גוף הרכיכות?',['רך וללא שלד פנימי','קשה ועצמי','מכוסה נוצות','מכוסה שיער'], fig('🐌','חילזון'));
+Q(7,'כיצד נע השבלול?',['ברגל שרירית','בכנפיים','בסנפירים','בזנב']);
+Q(7,'מה עושה השבלול בקיץ היבש?',['מתכנס לתוך הקונכייה וסוגר את הפתח בקרום עבה','נודד לים','עף לצפון','חופר מחילה עמוקה']);
+Q(7,'איזו תועלת מביאות הרכיכות לאדם?',['חלזונות מנקים ברכות דגים, וצדפות מפיקות פנינים לתכשיטים','הן נותנות חלב','הן נותנות צמר','הן מאביקות פרחים']);
+
+/* 8 יונקים */
+Q(8,'במה ניזונים גורי היונקים בתחילת חייהם?',['בחלב אימם','בדגים','בחרקים','בעלים'], fig('🐈','חתולה וגוריה'));
+Q(8,'במה מכוסה גופם של היונקים?',['שיער (פרווה)','קשקשים','נוצות','עור לח']);
+Q(8,'לאיזו קבוצה שייך הלווייתן?',['יונקים','דגים','דו-חיים','רכיכות']);
+Q(8,'למה האדם מגדל כבשים?',['למזון (בשר וחלב) ולצמר לבגדים','לדבש','למשי','לביצים'], fig('🐑','כבשים במרעה'));
+
+/* 9 גרפים ומיון */
+Q(9,'לפי הגרף – איזו חיית מחמד נבחרה על ידי הכי הרבה ילדים?',['כלב','חתול','דג','ארנבון'], pets);
+Q(9,'לפי הגרף – כמה ילדים בחרו בכלב וחתול ביחד?',['20','12','8','15'], pets);
+Q(9,'לפי הגרף – לאיזו חיה יש הכי הרבה רגליים?',['עכביש','נמלה','חתול','ציפור'], legs);
+Q(9,'לבעל חיים יש עור לח וביצים שמטילים במים, והצעירים הם ראשנים. לאיזו קבוצה הוא שייך?',['דו-חיים','דגים','זוחלים','יונקים']);
+Q(9,'לבעל חיים יש קשקשים יבשים והוא מטיל ביצים ביבשה. לאיזו קבוצה הוא שייך?',['זוחלים','דו-חיים','דגים','עופות']);
+Q(9,'לבעל חיים יש שיער והוא מניק את גוריו. לאיזו קבוצה הוא שייך?',['יונקים','עופות','זוחלים','חרקים']);
+
+
+/* 1 חרקים */
+Q(1,'איזה חלק בגוף החרק מסומן במספר 3?',['בטן','ראש','חזה','כנף'], svgInsect());
+Q(1,'איזו חיה היא חרק?',['נמלה','עכביש','שבלול','צפרדע']);
+Q(1,'איתמר מצא בשדה עכביש. איך יוכל לדעת אם הוא חרק?',['לספור רגליים: לחרק 6 ולעכביש 8','לבדוק אם הוא קטן','לבדוק אם הוא חום','לבדוק אם הוא זז מהר']);
+Q(1,'אלונה מצאה בשדה גולם של פרפר. מה יתפתח ממנו?',['פרפר','זחל','ביצה','ראשן'], butterflyQ);
+Q(1,'מה מקבל האדם מהזחלים של טוואי המשי?',['סיב משי להכנת בגדים','דבש','חלב','ביצים לאכילה']);
+Q(1,'איזו מחלה קשה מעביר יתוש האנופלס?',['מלריה','שפעת','חצבת','אבעבועות רוח'], fig('🦟','יתוש'));
+
+/* 2 חוליות */
+Q(2,'בצילום הרנטגן – למי אין עמוד שדרה?',['לחיפושית','ללטאה','לשתיהן','לאף אחת'], svgXray());
+Q(2,'עמוד השדרה בנוי מ...',['חוליות','קשקשים','נוצות','מחושים']);
+Q(2,'איזו קבוצה כוללת רק בעלי חוליות?',['דג, לטאה, תרנגול','נמלה, דבורה, יתוש','שבלול, צדפה, דיונון','עכביש, חגב, פרפר']);
+Q(2,'חרקים, עכבישים ורכיכות הם...',['חסרי חוליות','בעלי חוליות','יונקים','עופות']);
+
+/* 3 עופות */
+Q(3,'כמה רגליים יש לעוף?',['2','4','6','8'], fig('🐓','תרנגול'));
+Q(3,'במה נושמים העופות?',['בריאות','בזימים','בעור לח','במחושים']);
+Q(3,'כיצד מתרבים העופות?',['בהטלת ביצים','בלידת גורים חיים','בהנקה','בהתחלקות']);
+Q(3,'איזו תועלת מביאה התנשמת לחקלאים?',['היא צדה עכברים וחולדות שגורמים נזק','היא מטילה ביצים לאכילה','היא מייצרת דבש','היא מנקה ברכות דגים'], fig('🦉','תנשמת'));
+Q(3,'לפי מחזור החיים של הירגזי – מה השלב שאחרי הביצים בקן?',['בקיעת גוזלים','איסוף זרדים לקן','ירגז זכר בוגר','הטלת ביצים נוספת'],
+  cycle([{e:'🌿',l:'איסוף זרדים'},{e:'🥚',l:'ביצים בקן'},{e:'',l:'?'},{e:'🐥',l:'הגוזלים גדלים'},{e:'🐦',l:'ירגז בוגר'}]));
+
+/* 4 זוחלים */
+Q(4,'למה הזוחלים צריכים להתנשל?',['כי העור שלהם לא מסוגל לגדול','כי הם רעבים','כי הם צריכים לשחות','כי קר להם']);
+Q(4,'איזו חיה היא זוחל?',['צב','צפרדע','דג','שבלול']);
+Q(4,'מה אוכלים רוב הזוחלים?',['הם טורפים','רק צמחים','דבש','חלב']);
+Q(4,'מה קורה לרוב הזוחלים בחורף?',['הם בתרדמה','הם נודדים לים','הם הופכים לצפרדעים','הם מטילים ביצים']);
+
+/* 5 דו-חיים */
+Q(5,'איזו חיה שייכת לדו-חיים?',['צפרדע','לטאה','נחש','דג']);
+Q(5,'היכן מטילים הדו-חיים את הביצים?',['במים','בקן על עץ','בחול יבש','בתוך קונכייה']);
+Q(5,'איך קוראים לצעיר שבוקע מביצת צפרדע?',['ראשן','גולם','גוזל','זחל'],
+  cycle([{e:'🫧',l:'ביצים במים'},{e:'',l:'?'},{e:tad(true),l:'עם רגליים'},{e:'🐸',l:'צפרדע בוגרת'}]));
+Q(5,'במה נושם דו-חיים בוגר?',['בריאות וגם דרך העור הלח','רק בזימים','בקונכייה','בכנפיים']);
+
+/* 6 דגים */
+Q(6,'מהי סביבת החיים של הדגים?',['מים','יבשה','אוויר','מדבר'], fig('🐟','דג'));
+Q(6,'במה מכוסה גוף של רוב הדגים?',['קשקשים','נוצות','פרווה','קונכייה']);
+Q(6,'איזה דג מגדלים בברכות דגים?',['קרפיון','טונה','כריש','לווייתן']);
+Q(6,'באיזה סוג מים חי דג הטונה?',['מים מלוחים (ים)','מים מתוקים','בוץ','בלי מים']);
+
+/* 7 רכיכות */
+Q(7,'איזו קבוצה כוללת רק רכיכות?',['חלזון, צדפה, דיונון','נמלה, פרפר, חגב','דג, צב, ציפור','חתול, כלב, ארנב']);
+Q(7,'מה מגן על הגוף הרך של רוב הרכיכות?',['קונכייה קשה','קשקשים','פרווה','נוצות']);
+Q(7,'איפה נמצאות העיניים של השבלול?',['בקצה המחושים הארוכים','על הרגל','על הקונכייה','בבטן']);
+Q(7,'מתי השבלולים פעילים בעיקר?',['בחורף','בקיץ החם והיבש','רק בצהריים','רק כשיש שלג']);
+
+/* 8 יונקים */
+Q(8,'איך מתרבים רוב היונקים?',['הנקבה יולדת גורים חיים','מטילה ביצים בקן','בגלגול מלא','בהתחלקות']);
+Q(8,'איזה מהבאים הוא יונק שחי בים?',['דולפין','דג זהב','כריש','דיונון']);
+Q(8,'למה האדם מגדל כלבים?',['לשמירה, לליווי עיוורים ולחברה','לצמר','לדבש','לביצים']);
+Q(8,'איזה זוג יונקים אוכל רק צמחים?',['ארנבת ופיל','שועל ונמייה','אריה ונמר','זאב ושועל']);
+
+/* 9 גרפים ומיון */
+Q(9,'לפי הגרף – כמה ילדים בחרו בדג?',['7','5','8','12'], pets);
+Q(9,'לפי הגרף – לאיזו חיית מחמד בחרו הכי מעט ילדים?',['תוכי','ארנבון','דג','חתול'], pets);
+Q(9,'לפי הגרף – כמה רגליים יש ביחד לנמלה ולדבורה?',['12','6','8','14'], legs);
+Q(9,'לפי הגרף – לאיזו חיה אין רגליים בכלל?',['נחש','ציפור','נמלה','חתול'], legs);
+Q(9,'לבעל חיים יש נוצות, כנפיים ומקור. לאיזו קבוצה הוא שייך?',['עופות','יונקים','זוחלים','דגים']);
+Q(9,'לבעל חיים יש זימים וסנפירים והוא חי במים. לאיזו קבוצה הוא שייך?',['דגים','דו-חיים','זוחלים','רכיכות']);
+Q(9,'בחצר נמצא בעל חיים קטן עם 6 רגליים, 3 חלקי גוף ושני מחושים. מה הוא?',['חרק','עכביש','דו-חיים','יונק']);
+
+
+
+/* ---------- המשחק ---------- */
+const TARGET = Infinity;   // כל השאלות משני המבחנים
+const SPOTS = {
+  1: { e: '🐝', name: 'חרקים', x: 76, y: 63 },
+  2: { e: '🦴', name: 'שלד ועצמות', x: 58, y: 56 },
+  3: { e: '🐦', name: 'עופות', x: 84, y: 31 },
+  4: { e: '🐢', name: 'זוחלים', x: 67, y: 82 },
+  5: { e: '🐸', name: 'דו-חיים', x: 53, y: 86 },
+  6: { e: '🐟', name: 'דגים', x: 15, y: 80 },
+  7: { e: '🐌', name: 'רכיכות', x: 37, y: 66 },
+  8: { e: '🐑', name: 'יונקים', x: 89, y: 79 },
+  9: { e: '🦉', name: 'גרפים ומיון', x: 24, y: 30 }
+};
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const seen = new Set(); const byT = {};
+QS.forEach(q => { if (seen.has(q.q)) return; seen.add(q.q); (byT[q.t] = byT[q.t] || []).push(q); });
+Object.values(byT).forEach(shuffle);
+const deck = {}; let picked = 0;
+while (picked < TARGET) {
+    let added = false;
+    for (const t of Object.keys(SPOTS)) {
+        if (picked >= TARGET) break;
+        if (byT[t] && byT[t].length) { (deck[t] = deck[t] || []).push(byT[t].shift()); picked++; added = true; }
+    }
+    if (!added) break;
+}
+Object.values(deck).forEach(list => list.forEach(q => {
+    const right = q.o[0]; q.opts = shuffle(q.o.slice()); q.correct = q.opts.indexOf(right);
+}));
+const TOTAL = picked;
+const log = [];               // {t, q, opts, correct, first, tries, ok}
+let cur = null, tries = 0, gameCoins = 0;
+const letters = ['א', 'ב', 'ג', 'ד'];
+const praise = ['כל הכבוד נועם!', 'מעולה נועם!', 'יופי נועם!', 'אלוף!', 'מדהים נועם!', 'נועם ילד חכם!'];
+
+function drawSpots() {
+    document.getElementById('spots').innerHTML = Object.entries(SPOTS).filter(([t]) => deck[t]).map(([t, s]) => {
+        const left = deck[t].filter(q => !q.done).length;
+        return `<div class="spot ${left ? '' : 'done'}" style="left:${s.x}%;top:${s.y}%" onclick="openSpot(${t})">
+          <span class="b">${left ? left : '⭐'}</span><span class="a">${s.e}</span><span class="n">${s.name}</span></div>`;
+    }).join('');
+    const done = log.filter(r => r.q.done).length;
+    document.getElementById('progBar').style.width = (done / TOTAL * 100) + '%';
+    document.getElementById('progTxt').textContent = `${done} / ${TOTAL} שאלות`;
+}
+
+function openSpot(t) {
+    const q = (deck[t] || []).find(q => !q.done);
+    const s = SPOTS[t];
+    document.getElementById('hint').style.display = 'none';
+    if (!q) { showModal(`<div class="mhead"><span class="big">${s.e}</span><h2>${s.name}</h2><button class="x" onclick="closeModal()">✕</button></div>
+        <p class="qtext">⭐ כבר ענית על כל השאלות של ${s.name}! נסה חיה אחרת.</p>`); return; }
+    cur = { t, q }; tries = 0;
+    showModal(`<div class="mhead"><span class="big">${s.e}</span><h2>${s.name}</h2><button class="x" onclick="closeModal()">✕</button></div>
+      <div class="qtext"><button class="speak" onclick="speakQ()">🔊</button>${q.q}</div>${q.img || ''}
+      <div class="choices">${q.opts.map((o, k) => `<button class="ch ${k === q.correct ? 'is-correct' : ''}" onclick="answer(${k}, this)"><b>${letters[k]}.</b> ${o}</button>`).join('')}</div>
+      <div class="fb" id="fb"></div><button class="next" id="next" onclick="nextQ()">המשך ➡</button>`);
+}
+function speakQ() { const q = cur.q; speak(q.q.replace(/<[^>]+>/g, '') + '. ' + q.opts.map((o, k) => letters[k] + ': ' + o).join('. ')); }
+function answer(k, btn) {
+    const q = cur.q; tries++;
+    const fb = document.getElementById('fb');
+    const rec0 = log.find(x => x.q === q);
+    if (rec0) rec0.tries = tries; else log.push({ t: cur.t, q, first: k, tries });
+    if (k === q.correct) {
+        btn.classList.add('right');
+        document.querySelectorAll('.ch').forEach(b => b.disabled = true);
+        const n = tries === 1 ? 2 : 1;
+        const r = btn.getBoundingClientRect(); addCoins(n, r.left + r.width / 2, r.top); gameCoins += n;
+        const p = praise[Math.floor(Math.random() * praise.length)];
+        fb.innerHTML = `<span style="color:#2f855a">✅ ${p} +${n} 🪙</span>`; speak(p);
+        finish(true);
+    } else {
+        btn.classList.add('wrong'); btn.disabled = true;
+        if (tries === 1) { fb.innerHTML = '<span style="color:#c05621">🤔 לא נכון, נסה שוב!</span>'; }
+        else {
+            document.querySelectorAll('.ch').forEach((b, i) => { b.disabled = true; if (i === q.correct) b.classList.add('right'); });
+            fb.innerHTML = '<span style="color:#c53030">❌ התשובה הנכונה מסומנת בירוק. בפעם הבאה תצליח!</span>';
+            finish(false);
+        }
+    }
+}
+function finish(ok) {
+    const rec = log.find(x => x.q === cur.q) || (log.push({ t: cur.t, q: cur.q, first: null, tries }), log[log.length - 1]);
+    rec.ok = ok; rec.firstOk = rec.first === cur.q.correct;
+    cur.q.done = true;
+    document.getElementById('next').style.display = 'block';
+    drawSpots();
+}
+function nextQ() {
+    closeModal();
+    if (log.filter(r => r.q.done).length >= TOTAL) return endGame();
+    const t = cur.t;
+    if ((deck[t] || []).some(q => !q.done)) openSpot(t);
+    else { const s = SPOTS[t]; showModal(`<div class="end"><h2>⭐ ${s.e} סיימת את ${s.name}!</h2><p>בחר חיה אחרת בעולם.</p>
+        <button class="btn" onclick="closeModal()">יאללה ➡</button></div>`); speak('כל הכבוד! סיימת את ' + s.name); }
+}
+function endGame() {
+    const first = log.filter(r => r.firstOk).length;
+    const per = {};
+    log.forEach(r => { per[r.t] = per[r.t] || [0, 0]; per[r.t][1]++; if (r.firstOk) per[r.t][0]++; });
+    const hist = JSON.parse(localStorage.getItem('noam_world_history') || '[]');
+    hist.push({ date: new Date().toISOString(), first, total: TOTAL, coins: gameCoins,
+        items: log.map(r => ({ q: r.q.q, chosen: r.first === null ? '' : r.q.opts[r.first], correct: r.q.opts[r.q.correct], ok: r.firstOk })) });
+    localStorage.setItem('noam_world_history', JSON.stringify(hist.slice(-20)));
+    showModal(`<div class="end"><h2>🏆 כל הכבוד נועם!</h2><p>עברת את כל העולם!</p>
+      <p>ענית נכון בפעם הראשונה על <b>${first}</b> מתוך <b>${TOTAL}</b> שאלות</p>
+      <p>🪙 אספת במשחק ${gameCoins} מטבעות (סה"כ ${coins})</p>
+      <table>${Object.keys(per).map(t => `<tr><td>${SPOTS[t].e} ${SPOTS[t].name}</td><td>${per[t][0]} / ${per[t][1]}</td></tr>`).join('')}</table>
+      <button class="btn" onclick="location.reload()">🔄 משחק חדש</button></div>`);
+    speak('כל הכבוד נועם! סיימת את כל העולם!');
+}
+function showReport() {
+    const hist = JSON.parse(localStorage.getItem('noam_world_history') || '[]');
+    const now = Object.entries(deck).flatMap(([t, l]) => l.map(q => {
+        const r = log.find(x => x.q === q);
+        const st = !r ? '-' : (r.firstOk ? '<span class="ok">✔ נכון</span>' : `<span class="no">✘ ${r.first === null ? '' : q.opts[r.first]}</span>`);
+        return `<tr><td>${SPOTS[t].e}</td><td>${q.q}</td><td class="ok">${q.opts[q.correct]}</td><td>${st}</td></tr>`;
+    })).join('');
+    const past = hist.slice().reverse().map(h => `<tr><td>${new Date(h.date).toLocaleString('he-IL')}</td><td>${h.first} / ${h.total}</td><td>${h.coins} 🪙</td></tr>`).join('');
+    showModal(`<div class="rep"><div class="mhead"><span class="big">📊</span><h2>דוח להורים</h2><button class="x" onclick="closeModal()">✕</button></div>
+      <h3>המשחק הנוכחי - כל השאלות והתשובות הנכונות</h3>
+      <table><tr><th></th><th>שאלה</th><th>תשובה נכונה</th><th>נועם ענה (ניסיון ראשון)</th></tr>${now}</table>
+      <h3>משחקים קודמים</h3>${past ? `<table><tr><th>תאריך</th><th>נכון בניסיון ראשון</th><th>מטבעות</th></tr>${past}</table>` : '<p>עוד אין משחקים שהסתיימו</p>'}
+      <button class="btn" onclick="if(confirm('למחוק את היסטוריית המשחקים?')){localStorage.removeItem('noam_world_history');closeModal();}">🗑️ מחיקת היסטוריה</button></div>`);
+}
+function showModal(html) { document.getElementById('modal').innerHTML = html; document.getElementById('mbg').classList.add('on'); }
+function closeModal() { document.getElementById('mbg').classList.remove('on'); }
+drawSpots();
+setTimeout(() => speak('שלום נועם! ברוך הבא לעולם החיות! לחץ על חיה, ענה על שאלה ואסוף מטבעות!'), 900);
+</script>
+</body>
+</html>
